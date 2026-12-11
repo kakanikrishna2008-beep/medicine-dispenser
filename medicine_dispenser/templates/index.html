@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medicine Dispenser</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#16302b;--muted:#5d726d;--line:#dfe7e4;--teal:#0f766e;--teal-bg:#d9f0ec;
+--empty:#eef2f1;--sched:#d9f0ec;--amber:#92400e;--amber-bg:#fde9b8;--green:#166534;--green-bg:#d3f0dc;--red:#b91c1c;--red-bg:#fbd5d5;--grey-bg:#e8eceb}
+@media (prefers-color-scheme:dark){:root{--bg:#10191a;--card:#172224;--ink:#e3efec;--muted:#93aaa5;--line:#2a3a3c;--teal:#4fd1c0;--teal-bg:#17403d;
+--empty:#1e2b2d;--sched:#17403d;--amber:#f6c76b;--amber-bg:#4a3a14;--green:#7fdc9b;--green-bg:#17402a;--red:#f59a9a;--red-bg:#4b1f1f;--grey-bg:#26343a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:16px 20px;max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0;font-weight:600}
+h2{font-size:15px;margin:0 0 12px;font-weight:600}
+.sub{color:var(--muted);font-size:13px}
+main{display:grid;gap:16px;max-width:1100px;margin:0 auto;padding:0 20px 40px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.wide{grid-column:1/-1}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:13px;background:var(--grey-bg);color:var(--muted)}
+.pill.on{background:var(--green-bg);color:var(--green)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
+button:hover{border-color:var(--teal)}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:500;margin-top:14px}
+@media (prefers-color-scheme:dark){button.primary{color:#0b1f1d}}
+button.small{padding:3px 10px;font-size:13px}
+button.danger{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:500}
+.b-scheduled{background:var(--teal-bg);color:var(--teal)}
+.b-due{background:var(--amber-bg);color:var(--amber)}
+.b-taken{background:var(--green-bg);color:var(--green)}
+.b-missed{background:var(--red-bg);color:var(--red)}
+.b-low_stock{background:var(--amber-bg);color:var(--amber)}
+.b-plain{background:var(--grey-bg);color:var(--muted)}
+.w{stroke:var(--card);stroke-width:3}
+.st-empty{fill:var(--empty)}.st-scheduled{fill:var(--sched)}.st-due{fill:var(--amber-bg);animation:pulse 1.2s ease-in-out infinite}
+.st-taken{fill:var(--green-bg)}.st-missed{fill:var(--red-bg)}
+@keyframes pulse{50%{opacity:.55}}
+svg text{fill:var(--ink);font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat{background:var(--empty);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:24px;font-weight:600;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.alert:last-child{border-bottom:0}
+.alert time{color:var(--muted);font-size:12px;white-space:nowrap;padding-top:2px}
+.warn{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:8px 12px;font-size:13px;margin:10px 0}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+#toast.show{opacity:1}
+td input{padding:5px 8px}
+td input[type=checkbox]{width:auto}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Smart medicine dispenser</h1>
+    <div class="sub">6-slot ESP32 dispenser · live dashboard</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+    <button class="small" id="seed" hidden>Load demo data</button>
+    <span class="pill" id="telegram-pill"></span>
+    <span class="pill" id="device-pill"><span class="dot"></span><span id="device-text">Checking device…</span></span>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Dispenser wheel</h2>
+    <svg id="wheel" viewBox="0 0 320 340" width="100%" role="img" aria-label="Six compartment dispenser wheel showing each slot's medicine and state"></svg>
+    <div class="legend">
+      <span><i style="background:var(--empty)"></i>Empty</span>
+      <span><i style="background:var(--sched)"></i>Scheduled</span>
+      <span><i style="background:var(--amber-bg)"></i>Due now</span>
+      <span><i style="background:var(--green-bg)"></i>Taken</span>
+      <span><i style="background:var(--red-bg)"></i>Missed</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Overview</h2>
+    <div class="stats">
+      <div class="stat"><b id="st-adh">—</b><span id="st-adh-sub">Adherence, last 7 days</span></div>
+      <div class="stat"><b id="st-next">—</b><span id="st-next-sub">Next dose</span></div>
+      <div class="stat"><b id="st-low">0</b><span>Slots low on stock</span></div>
+    </div>
+    <h2 style="margin-top:20px">Recent alerts</h2>
+    <div id="alerts"></div>
+  </section>
+
+  <section class="card">
+    <h2>Add medicine manually</h2>
+    <form id="add-form">
+      <label for="f-name">Medicine name</label>
+      <input id="f-name" maxlength="60" placeholder="Paracetamol 500mg" required>
+      <div class="row">
+        <div><label for="f-slot">Compartment</label><select id="f-slot"></select></div>
+        <div><label for="f-time">Dose time</label><input id="f-time" type="time" value="08:00" required></div>
+      </div>
+      <label for="f-stock">Pills in stock</label>
+      <input id="f-stock" type="number" min="0" max="999" value="10" required>
+      <div class="sub" style="margin-top:8px">For several doses a day, add the same medicine again with another time.</div>
+      <button class="primary" type="submit">Add dose</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Scan a prescription</h2>
+    <div class="sub">Upload a photo and Gemini Vision reads the medicines and timings. You review the result before anything is saved.</div>
+    <label for="scan-file">Prescription photo</label>
+    <input id="scan-file" type="file" accept="image/jpeg,image/png,image/webp">
+    <button class="primary" id="scan-btn" type="button">Read prescription</button>
+    <div id="scan-status" class="sub" style="margin-top:10px"></div>
+    <div id="scan-result" hidden>
+      <div class="warn" id="scan-warn"></div>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th>Medicine</th><th>Slot</th><th>Times (HH:MM)</th><th>Stock</th></tr></thead>
+        <tbody id="scan-rows"></tbody>
+      </table></div>
+      <button class="primary" id="scan-save" type="button">Save selected</button>
+    </div>
+  </section>
+
+  <section class="card wide">
+    <h2>Slots and stock</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Slot</th><th>Medicine</th><th>Stock</th><th></th></tr></thead>
+      <tbody id="slot-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Daily schedule</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Time</th><th>Medicine</th><th>Slot</th><th>Today</th><th></th></tr></thead>
+      <tbody id="sched-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card wide">
+    <h2>History</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Logged</th><th>Medicine</th><th>Slot</th><th>Scheduled</th><th>Result</th><th>How</th></tr></thead>
+      <tbody id="log-rows"></tbody>
+    </table></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATE_LABEL = {empty:'Empty', scheduled:'Scheduled', due:'Due now', taken:'Taken', missed:'Missed'};
+let last = null, scanItems = [];
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  let data = {};
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error(data.error || 'Request failed (' + r.status + ')'); err.status = r.status; err.data = data; throw err; }
+  return data;
+}
+const send = (method, path, body) => api(path, {method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(body || {})});
+
+let toastTimer;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function ago(s) {
+  if (s == null) return 'never connected';
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s / 60) + ' min ago';
+  return Math.floor(s / 3600) + ' h ago';
+}
+
+function wedge(i, R, r, cy) {
+  const a0 = (i * 60 - 30) * Math.PI / 180, a1 = (i * 60 + 30) * Math.PI / 180;
+  const p = (rad, a) => (160 + rad * Math.sin(a)).toFixed(1) + ' ' + (cy - rad * Math.cos(a)).toFixed(1);
+  return 'M' + p(r, a0) + ' L' + p(R, a0) + ' A' + R + ' ' + R + ' 0 0 1 ' + p(R, a1) + ' L' + p(r, a1) + ' A' + r + ' ' + r + ' 0 0 0 ' + p(r, a0) + 'Z';
+}
+
+function renderWheel(slots) {
+  const cy = 185, R = 140, r = 30;
+  let h = '<text x="160" y="14" text-anchor="middle" font-size="12" style="fill:var(--muted)">Dispense opening</text>';
+  h += '<path d="M153 20 L167 20 L160 32 Z" style="fill:var(--teal)"/>';
+  slots.forEach((s, i) => {
+    const a = i * 60 * Math.PI / 180, x = 160 + 92 * Math.sin(a), y = cy - 92 * Math.cos(a);
+    const name = s.medicine ? (s.medicine.length > 13 ? s.medicine.slice(0, 12) + '…' : s.medicine) : 'Empty';
+    h += '<path class="w st-' + s.state + '" d="' + wedge(i, R, r, cy) + '"><title>Slot ' + s.slot + ': ' + esc(s.medicine || 'Empty') + ' (' + STATE_LABEL[s.state] + ')</title></path>';
+    h += '<text x="' + x.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="600">' + esc(name) + '</text>';
+    h += '<text x="' + x.toFixed(1) + '" y="' + (y + 6).toFixed(1) + '" text-anchor="middle" font-size="11" style="fill:var(--muted)">Slot ' + s.slot + '</text>';
+    if (s.medicine) h += '<text x="' + x.toFixed(1) + '" y="' + (y + 20).toFixed(1) + '" text-anchor="middle" font-size="11" ' + (s.low ? 'style="fill:var(--red)" font-weight="600"' : 'style="fill:var(--muted)"') + '>' + s.stock + ' left</text>';
+  });
+  h += '<circle cx="160" cy="' + cy + '" r="' + (r - 4) + '" style="fill:var(--card);stroke:var(--line)"/>';
+  h += '<text x="160" y="' + (cy + 4) + '" text-anchor="middle" font-size="12" style="fill:var(--muted)">Rx</text>';
+  $('#wheel').innerHTML = h;
+}
+
+function slotOptions(slots, selected) {
+  return slots.map(s => '<option value="' + s.slot + '"' + (String(selected) === String(s.slot) ? ' selected' : '') + '>' + s.slot + ' · ' + esc(s.medicine || 'Empty') + '</option>').join('');
+}
+
+function renderStatus(d) {
+  last = d;
+  const dev = d.device;
+  $('#device-pill').className = 'pill' + (dev.online ? ' on' : '');
+  $('#device-text').textContent = dev.online ? 'ESP32 online' : 'ESP32 offline · ' + ago(dev.last_seen_age_s);
+  const tp = $('#telegram-pill');
+  tp.textContent = d.config.telegram ? 'Telegram on' : 'Telegram not set up';
+  tp.className = 'pill' + (d.config.telegram ? ' on' : '');
+  $('#seed').hidden = d.slots.some(s => s.medicine);
+
+  renderWheel(d.slots);
+
+  const a = d.adherence;
+  $('#st-adh').textContent = a.percent == null ? '—' : a.percent + '%';
+  $('#st-adh-sub').textContent = a.percent == null ? 'No results yet' : a.taken + ' taken, ' + a.missed + ' missed (7 days)';
+  if (d.next) {
+    $('#st-next').textContent = d.next.time;
+    $('#st-next-sub').textContent = d.next.medicine + (d.next.tomorrow ? ' · tomorrow' : '');
+  } else { $('#st-next').textContent = '—'; $('#st-next-sub').textContent = 'No doses scheduled'; }
+  $('#st-low').textContent = d.slots.filter(s => s.low).length;
+
+  $('#alerts').innerHTML = d.alerts.length ? d.alerts.map(x =>
+    '<div class="alert"><time>' + esc(x.created.slice(5, 16)) + '</time><div style="flex:1">' + esc(x.text) + '</div>' +
+    '<span class="badge ' + (x.kind === 'missed' ? 'b-missed' : x.kind === 'low_stock' ? 'b-low_stock' : x.kind === 'taken' ? 'b-taken' : 'b-due') + '">' + (x.sent ? 'sent' : 'logged') + '</span></div>'
+  ).join('') : '<div class="empty">No alerts yet.</div>';
+
+  const sel = $('#f-slot'), keep = sel.value;
+  sel.innerHTML = slotOptions(d.slots, keep || 1);
+
+  if (!$('#slot-rows').contains(document.activeElement)) {
+    $('#slot-rows').innerHTML = d.slots.map(s => s.medicine
+      ? '<tr><td>' + s.slot + '</td><td>' + esc(s.medicine) + '</td>' +
+        '<td><input type="number" min="0" max="999" value="' + s.stock + '" id="stock-' + s.slot + '" style="width:90px"> ' +
+        (s.low ? '<span class="badge b-low_stock">low</span>' : '') + '</td>' +
+        '<td style="white-space:nowrap"><button class="small" data-save="' + s.slot + '">Save stock</button> <button class="small danger" data-del-slot="' + s.slot + '">Remove</button></td></tr>'
+      : '<tr><td>' + s.slot + '</td><td class="sub" colspan="3">Empty</td></tr>').join('');
+  }
+
+  const rows = [];
+  d.slots.forEach(s => s.doses.forEach(x => rows.push({time:x.time, id:x.id, status:x.status, slot:s.slot, med:s.medicine})));
+  rows.sort((p, q) => p.time.localeCompare(q.time) || p.slot - q.slot);
+  $('#sched-rows').innerHTML = rows.length ? rows.map(r =>
+    '<tr><td><b>' + esc(r.time) + '</b></td><td>' + esc(r.med) + '</td><td>' + r.slot + '</td>' +
+    '<td><span class="badge b-' + r.status + '">' + (STATE_LABEL[r.status] || r.status) + '</span></td>' +
+    '<td><button class="small danger" data-del-dose="' + r.id + '" data-info="' + esc(r.time + ' ' + r.med) + '">Remove</button></td></tr>'
+  ).join('') : '<tr><td colspan="5" class="empty">No doses yet. Add one, scan a prescription, or load demo data.</td></tr>';
+}
+
+function renderLogs(logs) {
+  $('#log-rows').innerHTML = logs.length ? logs.map(l =>
+    '<tr><td>' + esc(l.created.slice(5, 16)) + '</td><td>' + esc(l.medicine) + '</td><td>' + l.slot + '</td><td>' + esc(l.sched_time) + '</td>' +
+    '<td><span class="badge b-' + l.status + '">' + esc(l.status) + '</span></td><td>' + esc(l.via || '—') + '</td></tr>'
+  ).join('') : '<tr><td colspan="6" class="empty">Nothing logged yet. Events appear when the ESP32 reports.</td></tr>';
+}
+
+async function refresh() {
+  try {
+    const [s, l] = await Promise.all([api('/api/status'), api('/api/logs?limit=30')]);
+    renderStatus(s); renderLogs(l);
+  } catch (e) {
+    $('#device-text').textContent = 'Server unreachable';
+    $('#device-pill').className = 'pill';
+  }
+}
+
+$('#add-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const body = {medicine:$('#f-name').value, slot:$('#f-slot').value, time:$('#f-time').value, stock:$('#f-stock').value};
+  try {
+    await send('POST', '/api/schedule', body);
+  } catch (e) {
+    if (e.status === 409 && confirm(e.message + '. Replace it and delete its doses?')) {
+      try { await send('POST', '/api/schedule', Object.assign(body, {overwrite:true})); } catch (e2) { return toast(e2.message); }
+    } else { return toast(e.message); }
+  }
+  toast('Dose added');
+  $('#f-name').value = '';
+  refresh();
+});
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  try {
+    if (b.dataset.save) {
+      await send('PUT', '/api/slot/' + b.dataset.save, {stock: $('#stock-' + b.dataset.save).value});
+      toast('Stock saved'); refresh();
+    } else if (b.dataset.delSlot) {
+      if (!confirm('Remove slot ' + b.dataset.delSlot + ' and all its dose times?')) return;
+      await api('/api/slot/' + b.dataset.delSlot, {method:'DELETE'}); toast('Slot removed'); refresh();
+    } else if (b.dataset.delDose) {
+      if (!confirm('Remove the dose: ' + b.dataset.info + '?')) return;
+      await api('/api/schedule/' + b.dataset.delDose, {method:'DELETE'}); toast('Dose removed'); refresh();
+    }
+  } catch (e) { toast(e.message); }
+});
+
+$('#seed').addEventListener('click', async () => {
+  try { await send('POST', '/api/demo/seed'); toast('Demo data loaded'); refresh(); } catch (e) { toast(e.message); }
+});
+
+$('#scan-btn').addEventListener('click', async () => {
+  const f = $('#scan-file').files[0];
+  if (!f) return toast('Choose a prescription photo first');
+  const fd = new FormData(); fd.append('image', f);
+  $('#scan-status').textContent = 'Reading the prescription…';
+  $('#scan-result').hidden = true;
+  $('#scan-btn').disabled = true;
+  try {
+    const d = await api('/api/scan', {method:'POST', body: fd});
+    scanItems = d.items;
+    if (!scanItems.length) { $('#scan-status').textContent = 'No medicines could be read. Try a clearer photo or add them manually.'; return; }
+    $('#scan-status').textContent = scanItems.length + ' medicine(s) found. Review and edit below.';
+    $('#scan-warn').textContent = d.warning;
+    $('#scan-rows').innerHTML = scanItems.map((it, i) =>
+      '<tr><td><input type="checkbox" data-i="' + i + '" class="sc-on" checked aria-label="Include"></td>' +
+      '<td><input class="sc-name" value="' + esc(it.medicine) + '" maxlength="60"></td>' +
+      '<td><select class="sc-slot"><option value="">Choose</option>' + slotOptions(last.slots, it.suggested_slot) + '</select></td>' +
+      '<td><input class="sc-times" value="' + esc(it.times.join(', ')) + '" placeholder="08:00, 20:00">' +
+      '<div class="sub">' + (it.times_source === 'unknown' ? 'Times not found, enter them' : it.times_source === 'from frequency' ? 'From ' + esc(it.frequency) + ', check it' : 'As written') + (it.notes ? ' · ' + esc(it.notes) : '') + '</div></td>' +
+      '<td><input class="sc-stock" type="number" min="0" max="999" value="10" style="width:80px"></td></tr>'
+    ).join('');
+    $('#scan-result').hidden = false;
+  } catch (e) { $('#scan-status').textContent = e.message; }
+  finally { $('#scan-btn').disabled = false; }
+});
+
+$('#scan-save').addEventListener('click', async () => {
+  const items = [];
+  for (const tr of document.querySelectorAll('#scan-rows tr')) {
+    if (!tr.querySelector('.sc-on').checked) continue;
+    const times = tr.querySelector('.sc-times').value.split(/[\s,;]+/).filter(Boolean);
+    const slot = tr.querySelector('.sc-slot').value;
+    const name = tr.querySelector('.sc-name').value.trim();
+    if (!slot) return toast('Choose a slot for ' + (name || 'each selected medicine'));
+    if (!times.length) return toast('Enter at least one time for ' + name);
+    items.push({medicine:name, slot, times, stock: tr.querySelector('.sc-stock').value});
+  }
+  if (!items.length) return toast('Select at least one medicine');
+  try {
+    await send('POST', '/api/schedule/bulk', {items});
+    toast('Schedule saved'); $('#scan-result').hidden = true; $('#scan-status').textContent = 'Saved.'; refresh();
+  } catch (e) { toast(e.message); }
+});
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
